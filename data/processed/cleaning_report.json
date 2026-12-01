@@ -1,0 +1,149 @@
+{
+  "steps": [
+    {
+      "step": "drop_missing_required",
+      "rows_before": 62543,
+      "rows_after": 62543,
+      "removed": 0,
+      "modified": 0,
+      "reason": "missing time/latitude/longitude/depth/mag"
+    },
+    {
+      "step": "keep_earthquakes_only",
+      "rows_before": 62543,
+      "rows_after": 62543,
+      "removed": 0,
+      "modified": 0,
+      "reason": "type is not 'earthquake' (explosions, quarry blasts, ...)"
+    },
+    {
+      "step": "drop_future_time",
+      "rows_before": 62543,
+      "rows_after": 62543,
+      "removed": 0,
+      "modified": 0,
+      "reason": "event time in the future"
+    },
+    {
+      "step": "drop_invalid_coordinates",
+      "rows_before": 62543,
+      "rows_after": 62543,
+      "removed": 0,
+      "modified": 0,
+      "reason": "latitude/longitude outside valid ranges"
+    },
+    {
+      "step": "drop_outside_bbox",
+      "rows_before": 62543,
+      "rows_after": 62542,
+      "removed": 1,
+      "modified": 0,
+      "reason": "outside the study region (config.BBOX)"
+    },
+    {
+      "step": "drop_invalid_depth",
+      "rows_before": 62542,
+      "rows_after": 62542,
+      "removed": 0,
+      "modified": 0,
+      "reason": "depth outside [-5.0, 800.0] km"
+    },
+    {
+      "step": "clip_negative_depth",
+      "rows_before": 62542,
+      "rows_after": 62542,
+      "removed": 0,
+      "modified": 0,
+      "reason": "small negative depths (above sea level) set to 0"
+    },
+    {
+      "step": "drop_invalid_magnitude",
+      "rows_before": 62542,
+      "rows_after": 62542,
+      "removed": 0,
+      "modified": 0,
+      "reason": "magnitude outside [4.0, 10.0]"
+    },
+    {
+      "step": "drop_duplicate_ids",
+      "rows_before": 62542,
+      "rows_after": 62542,
+      "removed": 0,
+      "modified": 0,
+      "reason": "same event ID (window boundaries); kept latest 'updated'"
+    }
+  ],
+  "summary": {
+    "rows_raw": 62543,
+    "rows_clean": 62542,
+    "rows_removed_total": 1,
+    "time_min": "1990-01-01 14:10:03.050000+00:00",
+    "time_max": "2026-11-23 15:55:43.269000+00:00",
+    "mag_min": 4.0,
+    "mag_max": 9.1,
+    "depth_median_km": 35.9,
+    "mag_type_groups": {
+      "mb": 57131,
+      "Mw": 5305,
+      "Ms": 80,
+      "ML": 13,
+      "Md": 12,
+      "other": 1
+    },
+    "mag_types_raw": {
+      "mb": 57130,
+      "mwc": 2672,
+      "mww": 1572,
+      "mw": 597,
+      "mwb": 446,
+      "ms": 80,
+      "mwr": 18,
+      "ml": 13,
+      "md": 12,
+      "m": 1,
+      "Mb": 1
+    },
+    "status_counts": {
+      "reviewed": 62542
+    },
+    "rows_per_year": {
+      "1990": 800,
+      "1991": 822,
+      "1992": 806,
+      "1993": 753,
+      "1994": 870,
+      "1995": 1141,
+      "1996": 1747,
+      "1997": 1135,
+      "1998": 1188,
+      "1999": 1052,
+      "2000": 1295,
+      "2001": 1039,
+      "2002": 1362,
+      "2003": 1262,
+      "2004": 1859,
+      "2005": 3385,
+      "2006": 2486,
+      "2007": 2544,
+      "2008": 2013,
+      "2009": 1774,
+      "2010": 1477,
+      "2011": 1366,
+      "2012": 1471,
+      "2013": 1562,
+      "2014": 2345,
+      "2015": 2081,
+      "2016": 1904,
+      "2017": 1777,
+      "2018": 2105,
+      "2019": 2376,
+      "2020": 1898,
+      "2021": 2157,
+      "2022": 2095,
+      "2023": 2202,
+      "2024": 1796,
+      "2025": 1823,
+      "2026": 2774
+    }
+  }
+}
