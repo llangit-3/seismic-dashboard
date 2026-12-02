@@ -8,3 +8,5 @@ __pycache__/
 
 data/raw/*
 !data/raw/.gitkeep
+
+data/processed/zones_map.html

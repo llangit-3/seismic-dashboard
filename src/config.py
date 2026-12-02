@@ -26,3 +26,5 @@ VALID_END = "2021-12-31"
 ANALYSIS_START_YEAR = 2010
 
 RANDOM_SEED = 42
+
+ZONE_PARAMS = {"min_cluster_size": 160, "min_samples": 10, "selection": "eom"}
