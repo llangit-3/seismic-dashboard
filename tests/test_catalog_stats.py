@@ -138,3 +138,14 @@ def test_declustering_reduces_overdispersion_end_to_end():
     assert abs(stats["b_value"]["raw"]["b"] - 1.0) < 0.15
     assert {"gk_mainshock", "zbz_mainshock", "zbz_cluster"} <= set(an.columns)
     assert stats["analysis"]["mc_used"] == 4.5
+    
+def test_config_start_year_override(monkeypatch):
+    from src import config
+    df = _synthetic_catalog()
+    monkeypatch.setattr(config, "ANALYSIS_START_YEAR", 2000)
+    stats, an = cs.analyze(df)
+    assert stats["analysis"]["start_year"] == 2000
+    assert stats["analysis"]["recommended_start_year"] == 1995
+    assert an["year"].min() >= 2000
+    assert len(stats["b_vs_mc"]) > 5
+    assert all(r["group"].startswith(("mb@", "all@")) for r in stats["b_value"]["by_type"])

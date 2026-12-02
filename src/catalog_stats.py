@@ -104,16 +104,21 @@ def add_era(df: pd.DataFrame, era_years: int = ERA_YEARS) -> pd.DataFrame:
 
 
 def era_table(df: pd.DataFrame, era_years: int = ERA_YEARS) -> pd.DataFrame:
+    """Mc and b-value per era (all magnitudes in the catalog)."""
     d = add_era(df, era_years)
     y_last = int(df["year"].max())
     rows = []
     for era_start, g in d.groupby("era_start"):
+        era_start = int(era_start)
         mc = estimate_mc(g["mag"].to_numpy())
         b = b_value_bootstrap(g["mag"].to_numpy(), mc["mc"], n_boot=500)
+        bt = b_value_bootstrap(g["mag"].to_numpy(), config.FORECAST_MIN_MAG, n_boot=500)
         rows.append({"era": f"{era_start}-{min(era_start + era_years - 1, y_last)}",
-                     "era_start": int(era_start), **mc,
+                     "era_start": era_start, **mc,
                      "b": b["b"], "b_se": b["se"], "b_ci_low": b["ci_low"],
-                     "b_ci_high": b["ci_high"], "n_above_mc": b["n"]})
+                     "b_ci_high": b["ci_high"], "n_above_mc": b["n"],
+                     "b_at_target": bt["b"], "b_at_target_low": bt["ci_low"],
+                     "b_at_target_high": bt["ci_high"]})
     return pd.DataFrame(rows)
 
 
@@ -233,7 +238,8 @@ def decluster_zbz(df: pd.DataFrame, b: float, fractal_dim: float = 1.6) -> dict:
 
 def monthly_counts(times: pd.Series, start_year: int, end_time: pd.Timestamp) -> pd.Series:
     naive = times.dt.tz_convert("UTC").dt.tz_localize(None)
-    last_full = (end_time.tz_convert("UTC").tz_localize(None).to_period("M") - 1)
+    last_full = (end_time.tz_convert("UTC").tz_localize(None).to_period("M")
+                 - pd.offsets.MonthEnd(1))
     months = pd.period_range(f"{start_year}-01", last_full, freq="M")
     return naive.dt.to_period("M").value_counts().reindex(months, fill_value=0).sort_index()
 
@@ -300,11 +306,17 @@ def analyze(df: pd.DataFrame) -> tuple[dict, pd.DataFrame]:
         start_year = int(eras["era_start"].iloc[-1])
         LOG.warning("No era is complete at M>=%.1f; falling back to the last era (%d).",
                     mc_used, start_year)
+    recommended_start = start_year
+    if config.ANALYSIS_START_YEAR is not None:
+        start_year = int(config.ANALYSIS_START_YEAR)
+        LOG.info("Using config.ANALYSIS_START_YEAR=%d (recommended from Mc: %d)",
+                 start_year, recommended_start)
     LOG.info("Mc target %.1f; analysis starts in %d", mc_used, start_year)
 
     an = df[(df["mag"] >= mc_used - 1e-9) & (df["year"] >= start_year)] \
         .sort_values("time").reset_index(drop=True)
     stats["analysis"] = {"mc_used": mc_used, "start_year": start_year,
+                         "recommended_start_year": recommended_start,
                          "n_events": int(len(an)), "end_time": str(end_time)}
     LOG.info("Analysis catalog: %d events (M>=%.1f, %d+)", len(an), mc_used, start_year)
 
@@ -317,10 +329,17 @@ def analyze(df: pd.DataFrame) -> tuple[dict, pd.DataFrame]:
 
     b_raw = b_value_bootstrap(an["mag"].to_numpy(), mc_used)
     by_type = []
-    for grp, g in an.groupby("mag_type_group"):
-        if len(g) >= 100:
-            by_type.append({"group": grp, **b_value_bootstrap(g["mag"].to_numpy(), mc_used)})
+    for row in rows:
+        g_mc = row["mc"]
+        g = late[late["mag_type_group"] == row["group"]]
+        by_type.append({"group": f"{row['group']}@{g_mc}",
+                        **b_value_bootstrap(g["mag"].to_numpy(), g_mc)})
+        by_type.append({"group": f"all@{g_mc}",
+                        **b_value_bootstrap(late["mag"].to_numpy(), g_mc)})
     stats["b_value"] = {"raw": b_raw, "by_type": by_type}
+    stats["b_vs_mc"] = [b_value_bootstrap(late["mag"].to_numpy(), round(float(m), 1),
+                                          n_boot=300)
+                        for m in np.arange(4.3, 5.61, 0.1)]
     LOG.info("b-value (raw): %.3f [%.3f, %.3f], n=%d",
              b_raw["b"], b_raw["ci_low"], b_raw["ci_high"], b_raw["n"])
 

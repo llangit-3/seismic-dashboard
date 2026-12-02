@@ -12,10 +12,11 @@ print(s["analysis"])
 print("\n=== Mc per era (all magnitudes >= 4.0) ===")
 eras = pd.DataFrame(s["mc_eras"])
 print(eras[["era", "n", "maxc", "maxc_corrected", "gft95", "gft90", "mc", "method",
-            "b", "b_ci_low", "b_ci_high"]].round(3).to_string(index=False))
+            "b", "b_ci_low", "b_ci_high", "b_at_target", "b_at_target_low",
+            "b_at_target_high"]].round(3).to_string(index=False))
 
-print("\n=== Mc by magnitude type (analysis years) ===")
-print(pd.DataFrame(s["mc_by_type"])[["group", "n", "maxc", "gft95", "gft90", "mc"]]
+print("\n=== b-value versus Mc (analysis years, all magnitude types) ===")
+print(pd.DataFrame(s["b_vs_mc"])[["mc", "n", "b", "ci_low", "ci_high"]].round(3)
       .to_string(index=False))
 
 print("\n=== b-value at Mc target ===")
