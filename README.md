@@ -34,7 +34,7 @@ An interactive web dashboard for mapping seismic zones in Indonesia (clustering)
 - [x] Phase 1: Data Acquisition
 - [x] Phase 2: Data Cleaning and Validation
 - [x] Phase 3: Catalog Statistics
-- [ ] Phase 4: Seismic Zone Clustering
+- [x] Phase 4: Seismic Zone Clustering
 - [ ] Phase 5: Earthquake Forecasting
 - [ ] Phase 6: Dashboard Development
 - [ ] Phase 7: Testing and Documentation
