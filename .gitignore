@@ -10,3 +10,11 @@ data/raw/*
 !data/raw/.gitkeep
 
 data/processed/zones_map.html
+
+data/processed/*
+!data/processed/.gitkeep
+
+models/*
+!models/.gitkeep
+
+.streamlit/secrets.toml
