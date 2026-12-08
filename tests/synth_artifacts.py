@@ -46,6 +46,7 @@ def build(dest, monkeypatch=None, seed: int = 0) -> None:
     patch("MODELS_DIR", dest / "models")
     patch("ZONE_PARAMS", {"min_cluster_size": 40, "min_samples": 10, "selection": "eom"})
     df = synthetic_clean_catalog(seed)
+    df.to_parquet(dest / "catalog_clean.parquet", index=False)
     stats, an = catalog_stats.analyze(df)
     catalog_stats.save(stats, an)
     years = (pd.Timestamp(stats["analysis"]["end_time"])

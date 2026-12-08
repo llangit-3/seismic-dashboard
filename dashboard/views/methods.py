@@ -56,7 +56,7 @@ def _data_quality() -> None:
 
 def render() -> None:
     ui.page_header("Methodology and data quality",
-                   "How the data was collected, cleaned, modelled and evaluated.")
+                   "How the data was collected, cleaned, modelled and evaluated.", kicker="METHODS")
     t1, t2, t3, t4 = st.tabs(["Pipeline", "Data quality", "Limitations", "Further reading"])
     with t1:
         ui.card_grid(PIPELINE, cols=2)

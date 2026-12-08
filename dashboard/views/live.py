@@ -16,7 +16,7 @@ def render() -> None:
     ui.page_header("Live feed",
                    "Recent earthquakes of M >= 4.5 in the study region from the public USGS feed "
                    "(refreshed at most every 10 minutes). Optional panel; the rest of the "
-                   "dashboard does not depend on it.")
+                   "dashboard does not depend on it.", kicker="LIVE")
     top = st.columns([3, 1])
     period = top[0].radio("Period", ["day", "week", "month"], index=1, horizontal=True)
     if top[1].button("Refresh now"):

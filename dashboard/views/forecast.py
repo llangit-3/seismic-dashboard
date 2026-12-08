@@ -132,7 +132,7 @@ def _details(res: dict) -> None:
 def render() -> None:
     ui.page_header("Forecast",
                    "Monthly mainshock counts per 1-degree cell, with model comparison and "
-                   "calibration checks.", disclaimer=True)
+                   "calibration checks.", disclaimer=True,kicker="FORECAST")
     data.require("forecast_results.json", "forecast_next.parquet", "forecast_eval.parquet")
     targets = data.available_targets()
     c = st.columns(2)

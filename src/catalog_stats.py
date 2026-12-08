@@ -144,7 +144,6 @@ def _seconds(df: pd.DataFrame) -> np.ndarray:
     return (df["time"] - epoch).dt.total_seconds().to_numpy()
 
 def gk_windows(mag):
-    """Gardner-Knopoff distance (km) and time (days) windows for magnitude `mag`."""
     m = np.asarray(mag, dtype=float)
     dist_km = 10.0 ** (0.1238 * m + 0.983)
     days = np.where(m >= 6.5, 10.0 ** (0.032 * m + 2.7389), 10.0 ** (0.5409 * m - 0.547))

@@ -23,7 +23,7 @@ def _page(module: str) -> AppTest:
     return at.run()
 
 
-@pytest.mark.parametrize("module", ["overview", "catalog", "zones", "forecast", "methods"])
+@pytest.mark.parametrize("module", ["overview", "eda", "catalog", "zones", "forecast", "methods"])
 def test_pages_render_without_errors(artifacts, module):
     at = _page(module)
     assert not at.exception, [e.value for e in at.exception]
@@ -112,3 +112,20 @@ def test_cells_geojson_ids_match_cells(artifacts):
     assert [f["id"] for f in gj["features"]] == nxt["cell"].astype(int).astype(str).tolist()
     ring = gj["features"][0]["geometry"]["coordinates"][0]
     assert ring[0] == ring[-1] and len(ring) == 5
+    
+def test_eda_tabs_and_filters(artifacts):
+    at = _page("eda")
+    assert not at.exception, [e.value for e in at.exception]
+    assert len(at.tabs) == 6
+    at.slider[1].set_value(5.0).run()                  # minimum magnitude
+    assert not at.exception, [e.value for e in at.exception]
+
+
+def test_new_figures_build(artifacts):
+    df = data.load_parquet("catalog_clean.parquet")
+    for fig in (plots.yearly_counts_figure(df), plots.magtype_share_figure(df),
+                plots.mag_hist_figure(df), plots.depth_hist_figure(df),
+                plots.depth_class_figure(df), plots.depth_mag_figure(df),
+                plots.cross_section_figure(df, "latitude"), plots.mag_time_figure(df),
+                plots.density_figure(df)):
+        assert len(fig.data) >= 1

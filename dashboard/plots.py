@@ -5,12 +5,11 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 from scipy import stats
+from dashboard import theme
+from dashboard.theme import CAT, MAG_CLASS, NEUTRAL, SEQ
 
-CAT = ["#3E63DD", "#F76B15", "#12A594", "#8E4EC6", "#F5A524", "#E93D82", "#46A758", "#00A2C7"]
-SEQ = ["#EAF0FF", "#B9CCFA", "#7C9DF0", "#3D64DB", "#1B3A9E"]
 DEPTH_SEQ = ["#A9C2F8", "#5F85EA", "#2F57D3", "#1E3A9A", "#0F1F5C"]
 GOOD, BAD = "#12A594", "#E5484D"
-NEUTRAL = "#94A3B8"
 INK, BODY, MUTED, LINE, GRID = "#0F172A", "#334155", "#64748B", "#E4E8F0", "#EEF1F6"
 FONT = "Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 
@@ -62,7 +61,7 @@ def b_vs_mc_figure(rows: list[dict]) -> go.Figure:
     fig = go.Figure()
     fig.add_trace(go.Scatter(x=np.r_[d["mc"], d["mc"][::-1]],
                              y=np.r_[d["ci_high"], d["ci_low"][::-1]], fill="toself",
-                             fillcolor="rgba(62,99,221,0.14)", line=dict(width=0),
+                             fillcolor="rgba(200,80,26,0.16)", line=dict(width=0),
                              hoverinfo="skip", showlegend=False))
     fig.add_trace(go.Scatter(x=d["mc"], y=d["b"], mode="lines+markers", name="b (95% CI band)",
                              line=dict(color=CAT[0], width=2), marker=dict(size=7),
@@ -118,7 +117,7 @@ def events_map(df: pd.DataFrame, color_by: str = "depth", max_points: int = 6000
         d["zone_label"] = [f"Zone {z}" if z in top else ("Other zones" if z > 0 else "No zone")
                            for z in d["zone"]]
         cmap = {f"Zone {z}": CAT[i] for i, z in enumerate(top)}
-        cmap.update({"Other zones": NEUTRAL, "No zone": "#CBD5E1"})
+        cmap.update({"Other zones": NEUTRAL, "No zone": theme.NO_ZONE})
         order = [f"Zone {z}" for z in top] + ["Other zones", "No zone"]
         fig = px.scatter_map(d, lat="latitude", lon="longitude", color="zone_label", size="size",
                              color_discrete_map=cmap, category_orders={"zone_label": order},
@@ -233,3 +232,147 @@ def importance_figure(rows: list[dict]) -> go.Figure:
                            marker_color=CAT[0], marker_line_width=0))
     fig.update_xaxes(title="Share of total gain", tickformat=".0%")
     return _layout(fig, title="LightGBM feature importance", height=320, bargap=0.3)
+
+MAG_BINS = [0.0, 4.5, 5.0, 6.0, 20.0]
+MAG_LABELS = ["M 4.0-4.4", "M 4.5-4.9", "M 5.0-5.9", "M 6+"]
+
+
+def _mag_class(mag: pd.Series) -> pd.Series:
+    return pd.cut(mag, MAG_BINS, labels=MAG_LABELS, right=False)
+
+
+def yearly_counts_figure(df: pd.DataFrame, title: str = "Events per year") -> go.Figure:
+    d = df.assign(cls=_mag_class(df["mag"]), year=df["time"].dt.year)
+    t = d.groupby(["year", "cls"], observed=False).size().unstack(fill_value=0)
+    fig = go.Figure()
+    for i, c in enumerate(MAG_LABELS):
+        if c in t.columns and t[c].sum() > 0:
+            fig.add_trace(go.Bar(x=t.index, y=t[c], name=c, marker_color=MAG_CLASS[i],
+                                 marker_line=dict(color=theme.CARD, width=1)))
+    fig.update_layout(barmode="stack")
+    fig.update_yaxes(title="Events")
+    fig.update_xaxes(dtick=2)
+    return _layout(fig, title=title, height=340)
+
+
+def magtype_share_figure(df: pd.DataFrame, top: int = 5) -> go.Figure:
+    d = df.assign(year=df["time"].dt.year)
+    keep = d["mag_type_group"].value_counts().index[:top]
+    d["grp"] = d["mag_type_group"].where(d["mag_type_group"].isin(keep), "other")
+    t = d.groupby(["year", "grp"]).size().unstack(fill_value=0)
+    t = t.div(t.sum(axis=1), axis=0)
+    order = [g for g in keep if g in t.columns] + (["other"] if "other" in t.columns else [])
+    fig = go.Figure()
+    for i, g in enumerate(order):
+        fig.add_trace(go.Bar(x=t.index, y=t[g], name=g,
+                             marker_color=NEUTRAL if g == "other" else CAT[i],
+                             marker_line=dict(color=theme.CARD, width=1)))
+    fig.update_layout(barmode="stack")
+    fig.update_yaxes(title="Share of events", tickformat=".0%")
+    fig.update_xaxes(dtick=2)
+    return _layout(fig, title="Magnitude type by year", height=340)
+
+
+def mag_hist_figure(df: pd.DataFrame, top: int = 4) -> go.Figure:
+    keep = list(df["mag_type_group"].value_counts().index[:top])
+    fig = go.Figure()
+    for i, g in enumerate(keep + ["other"]):
+        sub = df[df["mag_type_group"] == g] if g != "other" else df[~df["mag_type_group"].isin(keep)]
+        if len(sub):
+            fig.add_trace(go.Histogram(x=sub["mag"], name=g, xbins=dict(size=0.1),
+                                       marker_color=NEUTRAL if g == "other" else CAT[i]))
+    fig.update_layout(barmode="stack")
+    fig.update_yaxes(type="log", title="Events (log scale)")
+    fig.update_xaxes(title="Magnitude")
+    return _layout(fig, title="Magnitude distribution", height=340)
+
+
+def depth_hist_figure(df: pd.DataFrame) -> go.Figure:
+    fig = go.Figure(go.Histogram(x=df["depth"], nbinsx=45, marker_color=CAT[0]))
+    for x, lab in [(70, "70 km"), (300, "300 km")]:
+        fig.add_vline(x=x, line=dict(color=NEUTRAL, dash="dash"), annotation_text=lab,
+                      annotation_position="top")
+    fig.update_xaxes(title="Depth (km)")
+    fig.update_yaxes(title="Events")
+    return _layout(fig, title="Depth distribution", height=340)
+
+
+def depth_class_figure(df: pd.DataFrame) -> go.Figure:
+    cls = pd.cut(df["depth"], [-1, 70, 300, 1000],
+                 labels=["Shallow (<70 km)", "Intermediate (70-300 km)", "Deep (>300 km)"])
+    t = cls.value_counts().reindex(cls.cat.categories)
+    fig = go.Figure(go.Bar(x=t.values, y=t.index.astype(str), orientation="h",
+                           marker_color=[SEQ[1], SEQ[2], SEQ[4]],
+                           text=[f"{v / max(t.sum(), 1):.0%}" for v in t.values],
+                           textposition="outside"))
+    fig.update_yaxes(autorange="reversed")
+    fig.update_xaxes(title="Events")
+    return _layout(fig, title="Depth classes", height=240)
+
+
+def depth_mag_figure(df: pd.DataFrame, n: int = 6000, seed: int = 0) -> go.Figure:
+    d = df if len(df) <= n else df.sample(n, random_state=seed)
+    fig = go.Figure(go.Scattergl(x=d["depth"], y=d["mag"], mode="markers",
+                                 marker=dict(size=5, color=CAT[1], opacity=0.35)))
+    fig.update_xaxes(title="Depth (km)")
+    fig.update_yaxes(title="Magnitude")
+    return _layout(fig, title="Magnitude against depth", height=340)
+
+
+def cross_section_figure(df: pd.DataFrame, axis: str = "longitude", n: int = 8000,
+                         seed: int = 0) -> go.Figure:
+    d = df if len(df) <= n else df.sample(n, random_state=seed)
+    fig = go.Figure(go.Scattergl(
+        x=d[axis], y=d["depth"], mode="markers",
+        marker=dict(size=5, color=d["mag"], colorscale=SEQ, cmin=4.0, cmax=7.0, opacity=0.7,
+                    colorbar=dict(title="Mag"))))
+    fig.update_xaxes(title="Longitude (deg E)" if axis == "longitude" else "Latitude (deg)")
+    fig.update_yaxes(title="Depth (km)", autorange="reversed")
+    return _layout(fig, title=f"Depth cross-section along {axis}", height=360)
+
+
+def mag_time_figure(df: pd.DataFrame, min_mag: float = 5.5) -> go.Figure:
+    d = df[df["mag"] >= min_mag]
+    fig = go.Figure(go.Scatter(
+        x=d["time"], y=d["mag"], mode="markers",
+        marker=dict(size=np.clip((d["mag"] - 4.5) ** 2 * 3, 5, 26), color=CAT[0], opacity=0.55,
+                    line=dict(color=theme.CARD, width=1)),
+        hovertemplate="%{x|%Y-%m-%d}<br>M %{y:.1f}<extra></extra>"))
+    fig.update_yaxes(title="Magnitude")
+    return _layout(fig, title=f"Events of M >= {min_mag:g} through time", height=340)
+
+
+def density_figure(df: pd.DataFrame, n: int = 20000, seed: int = 0) -> go.Figure:
+    d = df if len(df) <= n else df.sample(n, random_state=seed)
+    fig = px.density_map(d, lat="latitude", lon="longitude", radius=9, zoom=MAP_ZOOM,
+                         center=MAP_CENTER, map_style=MAP_STYLE, color_continuous_scale=SEQ,
+                         opacity=0.8)
+    fig.update_layout(height=520, margin=dict(l=0, r=0, t=0, b=0),
+                      coloraxis_colorbar=dict(title="Density"))
+    return fig
+
+
+def missing_figure(missing: pd.Series) -> go.Figure:
+    m = missing.sort_values()
+    fig = go.Figure(go.Bar(x=m.values, y=m.index, orientation="h", marker_color=CAT[2],
+                           text=[f"{v:.0%}" for v in m.values], textposition="outside"))
+    fig.update_xaxes(title="Missing share", tickformat=".0%", range=[0, min(1.0, m.max() * 1.25 + 0.02)])
+    return _layout(fig, title="Missing values by column", height=60 + 30 * len(m))
+
+
+def zone_bar_figure(zones: list[dict], top: int = 8) -> go.Figure:
+    z = pd.DataFrame(zones).sort_values("zone")
+    colors = [CAT[i] if i < top else NEUTRAL for i in range(len(z))]
+    fig = go.Figure(go.Bar(x=z["n_mainshocks"], y=[f"Zone {i}" for i in z["zone"]],
+                           orientation="h", marker_color=colors))
+    fig.update_yaxes(autorange="reversed")
+    fig.update_xaxes(title="Mainshocks")
+    return _layout(fig, title="Mainshocks per zone", height=330)
+
+
+def model_totals_figure(totals: dict[str, float]) -> go.Figure:
+    names = [MODEL_LABELS.get(k, k) for k in totals]
+    fig = go.Figure(go.Bar(x=names, y=list(totals.values()), marker_color=SEQ[2],
+                           text=[f"{v:.0f}" for v in totals.values()], textposition="outside"))
+    fig.update_yaxes(title="Expected mainshocks", rangemode="tozero")
+    return _layout(fig, title="Next-month total, by model", height=330)

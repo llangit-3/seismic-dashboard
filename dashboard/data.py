@@ -17,6 +17,7 @@ REQUIRED_FILES = {
     "forecast_eval.parquet": "python -m src.forecast",
 }
 OPTIONAL_FILES = {
+    "catalog_clean.parquet": "python -m src.clean",
     "cleaning_report.json": "python -m src.clean",
     "forecast_results_gk.json": "python -m src.forecast --target gk_mainshock",
     "forecast_next_gk.parquet": "python -m src.forecast --target gk_mainshock",

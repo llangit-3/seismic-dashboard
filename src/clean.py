@@ -16,14 +16,12 @@ KEEP_COLS = ["id", "time", "latitude", "longitude", "depth", "mag", "magType",
              "magError", "magNst", "nst", "gap", "dmin", "rms", "net", "status",
              "horizontalError", "depthError", "place", "updated", "type"]
 
-# USGS reports some very shallow events with slightly negative depth (above sea level).
-DEPTH_MIN_VALID = -5.0     # km; below this the value is treated as an error
-DEPTH_MAX_VALID = 800.0    # km; deepest known earthquakes are ~700 km
+DEPTH_MIN_VALID = -5.0
+DEPTH_MAX_VALID = 800.0
 MAG_MAX_VALID = 10.0
 
 
 class CleaningReport:
-    """Collects one record per cleaning step."""
 
     def __init__(self, n_raw: int) -> None:
         self.n_raw = n_raw
@@ -47,7 +45,6 @@ def _filter(df: pd.DataFrame, rep: CleaningReport, step: str,
 
 
 def magtype_group(magtype: pd.Series) -> pd.Series:
-    """Map raw magnitude types (mww, mwc, mb, ml, ...) to coarse groups."""
     t = magtype.astype("string").str.lower().str.strip()
     prefixes = [("mw", "Mw"), ("mb", "mb"), ("ms", "Ms"), ("ml", "ML"), ("md", "Md")]
     conditions = [t.str.startswith(p).fillna(False).to_numpy(dtype=bool)
@@ -59,11 +56,9 @@ def magtype_group(magtype: pd.Series) -> pd.Series:
 
 
 def clean(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
-    """Clean the raw catalog. Returns (clean_df, report_dict)."""
     rep = CleaningReport(len(raw))
     df = raw[[c for c in KEEP_COLS if c in raw.columns]].copy()
 
-    # 1. Parse types. Unparseable values become NaN/NaT and are handled below.
     df["time"] = pd.to_datetime(df["time"], utc=True, errors="coerce", format="ISO8601")
     if "updated" in df.columns:
         df["updated"] = pd.to_datetime(df["updated"], utc=True, errors="coerce",
@@ -75,16 +70,13 @@ def clean(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     df = _filter(df, rep, "drop_missing_required", df[REQUIRED].notna().all(axis=1),
                  "missing time/latitude/longitude/depth/mag")
 
-    # 3. Event type.
     if "type" in df.columns:
         df = _filter(df, rep, "keep_earthquakes_only", df["type"].eq("earthquake"),
                      "type is not 'earthquake' (explosions, quarry blasts, ...)")
 
-    # 4. Time sanity.
     now = pd.Timestamp.now(tz="UTC")
     df = _filter(df, rep, "drop_future_time", df["time"] <= now, "event time in the future")
 
-    # 5. Coordinates: physically valid, then inside the study region.
     df = _filter(df, rep, "drop_invalid_coordinates",
                  df["latitude"].between(-90, 90) & df["longitude"].between(-180, 180),
                  "latitude/longitude outside valid ranges")
@@ -94,7 +86,6 @@ def clean(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
                  & df["longitude"].between(b["min_lon"], b["max_lon"]),
                  "outside the study region (config.BBOX)")
 
-    # 6. Depth: drop impossible values, clip small negatives to 0.
     df = _filter(df, rep, "drop_invalid_depth",
                  df["depth"].between(DEPTH_MIN_VALID, DEPTH_MAX_VALID),
                  f"depth outside [{DEPTH_MIN_VALID}, {DEPTH_MAX_VALID}] km")
@@ -108,7 +99,6 @@ def clean(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
                  df["mag"].between(config.CATALOG_MIN_MAG, MAG_MAX_VALID),
                  f"magnitude outside [{config.CATALOG_MIN_MAG}, {MAG_MAX_VALID}]")
 
-    # 8. Duplicate event IDs: keep the most recently updated record.
     if "id" in df.columns:
         before = len(df)
         if "updated" in df.columns:

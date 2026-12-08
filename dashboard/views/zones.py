@@ -19,7 +19,7 @@ def _depth_figure(depths: pd.Series, zone: int) -> go.Figure:
 def render() -> None:
     ui.page_header("Seismic zones",
                    "Zones are density-based clusters (HDBSCAN) of declustered mainshocks in 3-D "
-                   "(latitude, longitude, depth). Events outside any cluster belong to no zone.")
+                   "(latitude, longitude, depth). Events outside any cluster belong to no zone.",kicker="CLUSTERING")
     data.require("catalog_zones.parquet", "zones.json")
     rep = data.load_json("zones.json")
     cat = data.load_parquet("catalog_zones.parquet",

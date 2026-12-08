@@ -88,7 +88,7 @@ def _tests(stats: dict) -> None:
 def render() -> None:
     ui.page_header("Catalog statistics",
                    "Completeness, b-value, declustering and statistical tests of the "
-                   "earthquake catalog.")
+                   "earthquake catalog.", kicker="STATISTICS")
     data.require("catalog_stats.json")
     stats = data.load_json("catalog_stats.json")
     t1, t2, t3, t4 = st.tabs(["Completeness", "b-value", "Declustering", "Process tests"])
